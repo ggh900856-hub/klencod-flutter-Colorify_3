@@ -106,42 +106,71 @@ class _EditorPageState extends State<EditorPage> {
   List<double> get _combinedMatrix =>
       _multiply(_contrastMatrix(_contrast), _saturationMatrix(_saturation));
 
+  // ---------- رسائل ----------
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          duration: const Duration(seconds: 8),
+        ),
+      );
+  }
+
   // ---------- اختيار الملفات ----------
 
   Future<void> _pickImage() async {
-    final XFile? picked =
-        await _picker.pickImage(source: ImageSource.gallery);
-    if (picked == null) return;
+    try {
+      final XFile? picked =
+          await _picker.pickImage(source: ImageSource.gallery);
+      if (picked == null) {
+        _toast('لم يتم اختيار صورة');
+        return;
+      }
 
-    await _video?.dispose();
-    setState(() {
-      _video = null;
-      _file = File(picked.path);
-      _type = MediaType.image;
-      _contrast = 1.0;
-      _saturation = 1.0;
-    });
+      await _video?.dispose();
+      if (!mounted) return;
+      setState(() {
+        _video = null;
+        _file = File(picked.path);
+        _type = MediaType.image;
+        _contrast = 1.0;
+        _saturation = 1.0;
+      });
+    } catch (e) {
+      _toast('خطأ في اختيار الصورة: $e');
+    }
   }
 
   Future<void> _pickVideo() async {
-    final XFile? picked =
-        await _picker.pickVideo(source: ImageSource.gallery);
-    if (picked == null) return;
+    try {
+      final XFile? picked =
+          await _picker.pickVideo(source: ImageSource.gallery);
+      if (picked == null) {
+        _toast('لم يتم اختيار فيديو');
+        return;
+      }
 
-    await _video?.dispose();
-    final controller = VideoPlayerController.file(File(picked.path));
-    await controller.initialize();
-    await controller.setLooping(true);
-    await controller.play();
+      await _video?.dispose();
+      final controller = VideoPlayerController.file(File(picked.path));
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.play();
 
-    if (!mounted) return;
-    setState(() {
-      _video = controller;
-      _file = File(picked.path);
-      _type = MediaType.video;
-      _contrast = 1.0;
-      _saturation = 1.0;
-    });
+      if (!mounted) return;
+      setState(() {
+        _video = controller;
+        _file = File(picked.path);
+        _type = MediaType.video;
+        _contrast = 1.0;
+        _saturation = 1.0;
+      });
+    } catch (e) {
+      _toast('خطأ في اختيار الفيديو: $e');
+    }
   }
 
   void _reset() {
@@ -152,11 +181,6 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   // ---------- الحفظ ----------
-
-  void _toast(String msg) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
 
   Future<void> _save() async {
     if (_type == MediaType.image) {
